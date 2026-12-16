@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光譜儀選型工具 | 台灣超微光學 OtO Photonics</title>
+  <meta name="description" content="依波長範圍、應用領域與產品系列，快速找到適合的 OtO 光譜儀配置。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<!-- ===== 選型工具根容器：嵌入官網時保留此區塊，並引用 css/style.css 與 js/app.js ===== -->
+<section id="oto-selector" class="oto-selector">
+
+  <header class="oto-hero">
+    <p class="oto-eyebrow"><span></span>SPECTROMETER SELECTOR<span></span></p>
+    <h1>從 <strong id="hero-count">—</strong> 種波段配置中，<br />找到最適合您的光譜儀</h1>
+    <p class="oto-lead">輸入需要涵蓋的波長範圍、選擇應用領域或產品系列，清單會即時篩選。<br />所有波段皆來自 OtO 產品命名規則資料庫。</p>
+  </header>
+
+  <div class="oto-layout">
+    <!-- ===== 篩選欄 ===== -->
+    <aside class="oto-panel oto-filters" aria-label="篩選條件">
+      <form id="filter-form" autocomplete="off">
+
+        <fieldset>
+          <legend>波長範圍必須涵蓋</legend>
+          <div class="range-row">
+            <label><span>從</span><input type="number" name="from" min="150" max="2500" step="10" placeholder="180" inputmode="numeric" /><span>nm</span></label>
+            <label><span>到</span><input type="number" name="to" min="150" max="2500" step="10" placeholder="2500" inputmode="numeric" /><span>nm</span></label>
+          </div>
+          <div class="chip-group" id="preset-group" role="group" aria-label="常用波段"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>應用領域</legend>
+          <select name="app" id="app-select" aria-label="應用領域">
+            <option value="">全部應用</option>
+          </select>
+        </fieldset>
+
+        <fieldset>
+          <legend>產品分類</legend>
+          <div class="chip-group" id="family-group"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>產品系列</legend>
+          <div class="chip-group" id="series-group"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>效能門檻</legend>
+          <label class="field-row"><span>解析度優於</span><input type="number" name="res" min="0.01" max="50" step="0.1" placeholder="不限" inputmode="decimal" /><span>nm</span></label>
+          <label class="field-row"><span>SNR 至少</span><input type="number" name="snr" min="1" max="20000" step="50" placeholder="不限" inputmode="numeric" /><span></span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>光路設計</legend>
+          <div class="chip-group">
+            <label class="chip"><input type="checkbox" name="optics" value="reflection" /><span>反射式</span></label>
+            <label class="chip"><input type="checkbox" name="optics" value="transmission" /><span>穿透式</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>其他條件</legend>
+          <label class="switch"><input type="checkbox" name="raman" /><span></span>僅顯示拉曼專用波段</label>
+          <label class="switch"><input type="checkbox" name="cooled" /><span></span>僅顯示製冷機種</label>
+        </fieldset>
+
+        <button type="reset" class="btn btn-ghost btn-block">清除所有條件</button>
+      </form>
+    </aside>
+
+    <!-- ===== 結果區 ===== -->
+    <div class="oto-main">
+      <div id="app-reco" class="oto-panel app-reco" hidden></div>
+
+      <div class="oto-panel oto-results">
+        <div class="results-bar">
+          <div class="view-tabs" role="tablist" aria-label="檢視方式">
+            <button type="button" role="tab" class="view-tab" data-view="bands" aria-selected="true">依波段</button>
+            <button type="button" role="tab" class="view-tab" data-view="models" aria-selected="false">機型規格</button>
+          </div>
+          <p id="result-count" aria-live="polite">載入中…</p>
+          <button type="button" class="btn btn-ghost btn-sm" id="share-btn" title="複製目前篩選條件的連結">複製連結</button>
+        </div>
+        <p class="view-hint" id="view-hint" hidden></p>
+
+        <!-- 依波段 -->
+        <div class="table-wrap" id="bands-view">
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" class="sort" data-sort="id">波段</button></th>
+                <th scope="col" class="col-cov">
+                  <button type="button" class="sort" data-sort="min">光譜覆蓋</button>
+                  <div class="axis" data-axis></div>
+                </th>
+                <th scope="col"><button type="button" class="sort" data-sort="width">頻寬</button></th>
+                <th scope="col"><button type="button" class="sort" data-sort="res" title="適用系列中最佳的光學解析度 (FWHM)">解析度</button></th>
+                <th scope="col"><button type="button" class="sort" data-sort="snr" title="適用系列中最高的 SNR">SNR</button></th>
+                <th scope="col">適用系列</th>
+                <th scope="col">特性</th>
+                <th scope="col" class="col-cmp">比較</th>
+              </tr>
+            </thead>
+            <tbody id="result-body"></tbody>
+          </table>
+        </div>
+
+        <!-- 機型規格 -->
+        <div class="table-wrap" id="models-view" hidden>
+          <table class="result-table model-table">
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" class="sort" data-msort="id">機型</button></th>
+                <th scope="col"><button type="button" class="sort" data-msort="series">系列</button></th>
+                <th scope="col" class="col-cov">
+                  <button type="button" class="sort" data-msort="wl">波長範圍</button>
+                  <div class="axis" data-axis></div>
+                </th>
+                <th scope="col"><button type="button" class="sort" data-msort="res" title="點擊各機型的解析度，可查看不同狹縫的解析度">光學解析度</button></th>
+                <th scope="col"><button type="button" class="sort" data-msort="snr">SNR</button></th>
+              </tr>
+            </thead>
+            <tbody id="model-body"></tbody>
+          </table>
+        </div>
+
+        <div class="table-foot">
+          <button type="button" class="btn btn-ghost" id="more-btn" hidden>顯示更多</button>
+        </div>
+        <p class="spec-note">SNR 為單次量測值，部分 NIR 機型以「高增益–低增益」表示。光學解析度 (FWHM) 依狹縫、光柵與波段而定；在「機型規格」點擊解析度可查看各狹縫數值。數值僅供選型參考，正式規格以承認書為準。</p>
+      </div>
+
+      <div class="oto-panel oto-cta">
+        <div>
+          <h2>找不到完全符合的配置？</h2>
+          <p>OtO 可依您的量測需求調整波段、狹縫與偵測器，歡迎與應用工程師討論。</p>
+        </div>
+        <a class="btn btn-primary" href="https://www.otophotonics.com/" target="_blank" rel="noopener">聯絡我們</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 比較列 ===== -->
+  <div class="compare-tray" id="compare-tray" hidden>
+    <div class="compare-items" id="compare-items"></div>
+    <div class="compare-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="compare-clear">清除</button>
+      <button type="button" class="btn btn-primary btn-sm" id="compare-open">比較 (<span id="compare-n">0</span>)</button>
+    </div>
+  </div>
+
+  <dialog class="compare-dialog res-dialog" id="res-dialog" aria-labelledby="res-title">
+    <div class="dialog-head">
+      <h2 id="res-title">解析度與 SNR</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="res-close" aria-label="關閉">✕</button>
+    </div>
+    <div id="res-content"></div>
+  </dialog>
+
+  <dialog class="compare-dialog" id="compare-dialog">
+    <div class="dialog-head">
+      <h2>波段比較</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="compare-close" aria-label="關閉">✕</button>
+    </div>
+    <div id="compare-content"></div>
+  </dialog>
+</section>
+
+<script src="data/oto-data.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
